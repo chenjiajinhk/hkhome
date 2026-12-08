@@ -1,0 +1,178 @@
+{
+  "1": [
+    {
+      "phase": "G22",
+      "scSubDistrictName": "上水",
+      "sqftFloorArea": " / 277 - 447",
+      "approRngDiscount": "57 - 57",
+      "scName": "清涛苑",
+      "noOFBlocks": "1",
+      "tcName": "清濤苑",
+      "dateOfIntake": "09/2024",
+      "noOFFlats": "776",
+      "enSubDistrictName": "Sheung Shui",
+      "sqmFloorArea": " / 25.7 - 41.5",
+      "propertyType": "2",
+      "enName": "Ching Tao Court",
+      "tcSubDistrictName": "上水",
+      "estKey": "16260",
+      "aplySysId": "1730257724584"
+    }
+  ],
+  "12": [
+    {
+      "phase": "G20",
+      "scSubDistrictName": "黄大仙",
+      "sqftFloorArea": " / 184 - 481",
+      "approRngDiscount": "51 - 51",
+      "scName": "启钻苑",
+      "noOFBlocks": "3",
+      "tcName": "啟鑽苑",
+      "dateOfIntake": "02/2024",
+      "noOFFlats": "2,112",
+      "enSubDistrictName": "Wong Tai Sin",
+      "sqmFloorArea": " / 17.1 - 44.7",
+      "propertyType": "2",
+      "enName": "Kai Chuen Court",
+      "tcSubDistrictName": "黃大仙",
+      "estKey": "16180",
+      "aplySysId": "1709007258109"
+    },
+    {
+      "phase": "G16",
+      "scSubDistrictName": "黄大仙",
+      "sqftFloorArea": " / 192 - 494",
+      "approRngDiscount": "40 - 40",
+      "scName": "景泰苑",
+      "noOFBlocks": "1",
+      "tcName": "景泰苑",
+      "dateOfIntake": "06/2017",
+      "noOFFlats": "857",
+      "enSubDistrictName": "Wong Tai Sin",
+      "sqmFloorArea": " / 17.8 - 45.9",
+      "propertyType": "2",
+      "enName": "King Tai Court",
+      "tcSubDistrictName": "黃大仙",
+      "estKey": "15381",
+      "aplySysId": "1509013164426"
+    }
+  ],
+  "13": [
+    {
+      "phase": "G22",
+      "scSubDistrictName": "观塘",
+      "sqftFloorArea": " / 185 - 489",
+      "approRngDiscount": "44 - 44",
+      "scName": "高宏苑",
+      "noOFBlocks": "2",
+      "tcName": "高宏苑",
+      "dateOfIntake": "06/2025",
+      "noOFFlats": "2,021",
+      "enSubDistrictName": "Kwun Tong",
+      "sqmFloorArea": " / 17.2 - 45.4",
+      "propertyType": "2",
+      "enName": "Ko Wang Court",
+      "tcSubDistrictName": "觀塘",
+      "estKey": "16420",
+      "aplySysId": "1755847632391"
+    },
+    {
+      "phase": "G24",
+      "scSubDistrictName": "观塘",
+      "sqftFloorArea": " / 193 - 466",
+      "approRngDiscount": "40 - 40",
+      "scName": "宏致苑",
+      "noOFBlocks": "3",
+      "tcName": "宏緻苑",
+      "dateOfIntake": "04/2026",
+      "noOFFlats": "2,576",
+      "enSubDistrictName": "Kwun Tong",
+      "sqmFloorArea": " / 17.9 - 43.3",
+      "propertyType": "2",
+      "enName": "Wang Chi Court",
+      "tcSubDistrictName": "觀塘",
+      "estKey": "16500",
+      "aplySysId": "1776047940251"
+    }
+  ],
+  "17": [
+    {
+      "phase": "G19",
+      "scSubDistrictName": "柴湾",
+      "sqftFloorArea": " / 187 - 320",
+      "approRngDiscount": "50 - 50",
+      "scName": "蝶翠苑",
+      "noOFBlocks": "1",
+      "tcName": "蝶翠苑",
+      "dateOfIntake": "07/2022",
+      "noOFFlats": "828",
+      "enSubDistrictName": "Chai Wan",
+      "sqmFloorArea": " / 17.4 - 29.7",
+      "propertyType": "2",
+      "enName": "Dip Tsui Court",
+      "tcSubDistrictName": "柴灣",
+      "estKey": "16060",
+      "aplySysId": "1663575178817"
+    }
+  ],
+  "6": [
+    {
+      "phase": "G19",
+      "scSubDistrictName": "青衣",
+      "sqftFloorArea": " / 187 - 471",
+      "approRngDiscount": "50 - 50",
+      "scName": "青富苑",
+      "noOFBlocks": "2",
+      "tcName": "青富苑",
+      "dateOfIntake": "03/2023",
+      "noOFFlats": "2,868",
+      "enSubDistrictName": "Tsing Yi",
+      "sqmFloorArea": " / 17.4 - 43.8",
+      "propertyType": "2",
+      "enName": "Ching Fu Court",
+      "tcSubDistrictName": "青衣",
+      "estKey": "16140",
+      "aplySysId": "1684749611533"
+    }
+  ],
+  "7": [
+    {
+      "phase": "G22",
+      "scSubDistrictName": "马鞍山",
+      "sqftFloorArea": " / 184 - 473",
+      "approRngDiscount": "59 - 59",
+      "scName": "锦柏苑",
+      "noOFBlocks": "3",
+      "tcName": "錦柏苑",
+      "dateOfIntake": "06/2026",
+      "noOFFlats": "1,896",
+      "enSubDistrictName": "Ma On Shan",
+      "sqmFloorArea": " / 17.1 - 43.9",
+      "propertyType": "2",
+      "enName": "Kam Pak Court",
+      "tcSubDistrictName": "馬鞍山",
+      "estKey": "16520",
+      "aplySysId": "1780545421543"
+    }
+  ],
+  "10": [
+    {
+      "phase": "G18",
+      "scSubDistrictName": "长沙湾",
+      "sqftFloorArea": " / 184 - 452",
+      "approRngDiscount": "54 - 57",
+      "scName": "丽翠苑",
+      "noOFBlocks": "4",
+      "tcName": "麗翠苑",
+      "dateOfIntake": "08/2019",
+      "noOFFlats": "2,545",
+      "enSubDistrictName": "Cheung Sha Wan",
+      "sqmFloorArea": " / 17.1 - 42.0",
+      "propertyType": "2",
+      "enName": "Lai Tsui Court",
+      "tcSubDistrictName": "長沙灣",
+      "estKey": "15680",
+      "aplySysId": "1574935434162"
+    }
+  ]
+}

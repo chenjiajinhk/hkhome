@@ -1,0 +1,98 @@
+{
+  "青俊苑": {
+    "lat": 22.3462806,
+    "lon": 114.1089903,
+    "display_name": "青俊苑, 2B, 青衣, 葵青區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 750340809,
+    "query_used": "青俊苑 Hong Kong"
+  },
+  "尚文苑": {
+    "lat": 22.3677641,
+    "lon": 114.1224008,
+    "display_name": "尚文苑, 69, 葵涌, 葵青區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 558256686,
+    "query_used": "尚文苑 Hong Kong"
+  },
+  "尚翠苑": {
+    "lat": 22.3672406,
+    "lon": 114.1204774,
+    "display_name": "尚翠苑, 376, 荃灣市中心, 荃灣區, 荃灣, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 387689734,
+    "query_used": "尚翠苑 Hong Kong"
+  },
+  "美盈苑": {
+    "lat": 22.3765809,
+    "lon": 114.1719405,
+    "display_name": "美盈苑, 2, 香粉寮, 沙田區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 350159289,
+    "query_used": "美盈苑 Hong Kong"
+  },
+  "美柏苑": {
+    "lat": 22.3784243,
+    "lon": 114.173398,
+    "display_name": "美柏苑, 2, 白田, 沙田區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 350159288,
+    "query_used": "美柏苑 Hong Kong"
+  },
+  "嘉順苑": {
+    "lat": 22.3611361,
+    "lon": 114.1746464,
+    "display_name": "嘉順苑, 11, 顯徑, 沙田區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 471344542,
+    "query_used": "嘉順苑 Hong Kong"
+  },
+  "彩禾苑": {
+    "lat": 22.39741,
+    "lon": 114.1887747,
+    "display_name": "彩禾苑, 18, 桂地, 沙田區, 新界, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 562037413,
+    "query_used": "彩禾苑 Hong Kong"
+  },
+  "景泰苑": {
+    "lat": 22.3350964,
+    "lon": 114.2006037,
+    "display_name": "景泰苑, 118, 新蒲崗, 黃大仙區, 九龍, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 446677366,
+    "query_used": "景泰苑 Hong Kong"
+  },
+  "麗翠苑": {
+    "lat": 22.3337384,
+    "lon": 114.154938,
+    "display_name": "麗翠苑, 608, 長沙灣, 深水埗區, 九龍, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 448047567,
+    "query_used": "麗翠苑 Hong Kong"
+  },
+  "彩興苑": {
+    "lat": 22.3318206,
+    "lon": 114.2137988,
+    "display_name": "彩興苑, 1, 坪石, 觀塘區, 九龍, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 683538542,
+    "query_used": "彩興苑 Hong Kong"
+  },
+  "凱樂苑": {
+    "lat": 22.3276485,
+    "lon": 114.1496307,
+    "display_name": "凱樂苑, 3, 長沙灣, 深水埗區, 九龍, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 466861748,
+    "query_used": "凱樂苑 Hong Kong"
+  },
+  "冠德苑": {
+    "lat": 22.3149478,
+    "lon": 114.183639,
+    "display_name": "冠德苑, 5, 何文田, 九龍城區, 九龍, 香港, 中国",
+    "osm_type": "way",
+    "osm_id": 471342332,
+    "query_used": "冠德苑 Hong Kong"
+  }
+}

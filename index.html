@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>綠表居二放盤地圖（12 屋苑 · >420 呎未補地價）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  :root {
+    --hos: #145374;
+    --gsh: #1b7a43;
+    --accent: #b42318;
+    --bg: #ffffff;
+    --surface: #f6f8fb;
+    --text: #182230;
+    --muted: #5b6778;
+    --border: #dce3ec;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background: #e9eef5;
+  }
+  #map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  /* Top Floating Bar */
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-t));
+    left: 10px;
+    right: 10px;
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(20, 83, 116, 0.16);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    max-width: 780px;
+  }
+  .top-title-wrap {
+    min-width: 0;
+  }
+  .top-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0e3d56;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-sub {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .top-btn {
+    border: 1px solid #cbd6e2;
+    background: #fff;
+    color: #0e3d56;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .top-btn:active { background: #e8f1f8; }
+  .top-btn-primary {
+    background: var(--hos);
+    color: #fff;
+    border-color: var(--hos);
+  }
+  /* Leaflet Layer Control Position below Top Bar */
+  .leaflet-top.leaflet-right {
+    top: calc(68px + var(--safe-t));
+    right: 6px;
+  }
+  .leaflet-top.leaflet-left {
+    top: calc(68px + var(--safe-t));
+  }
+  /* Custom Court Marker Pill */
+  .court-marker-wrap {
+    background: transparent;
+    border: none;
+  }
+  .court-pin {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    background: #ffffff;
+    border: 2px solid var(--hos);
+    border-radius: 10px;
+    padding: 3px 8px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+    white-space: nowrap;
+    transform: translate(-50%, -100%);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+  }
+  .court-pin.is-gsh {
+    border-color: var(--gsh);
+  }
+  .court-pin.is-active {
+    background: #0e3d56;
+    color: #fff;
+    transform: translate(-50%, -108%) scale(1.08);
+    box-shadow: 0 6px 18px rgba(14, 61, 86, 0.42);
+    z-index: 999;
+  }
+  .court-pin.is-gsh.is-active {
+    background: var(--gsh);
+  }
+  .court-pin::after {
+    content: "";
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 7px 6px 0 6px;
+    border-style: solid;
+    border-color: var(--hos) transparent transparent transparent;
+  }
+  .court-pin.is-gsh::after {
+    border-top-color: var(--gsh);
+  }
+  .court-pin.is-active::after {
+    border-top-color: #0e3d56;
+  }
+  .court-pin.is-gsh.is-active::after {
+    border-top-color: var(--gsh);
+  }
+  .pin-name {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pin-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hos);
+    display: inline-block;
+  }
+  .is-gsh .pin-dot { background: var(--gsh); }
+  .is-active .pin-dot { background: #ffd166; }
+  .pin-price {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .is-active .pin-price {
+    color: #ffefc2;
+  }
+  /* Bottom Quick-Select Strip */
+  .quick-strip {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(10px + var(--safe-b));
+    z-index: 600;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .quick-strip::-webkit-scrollbar { display: none; }
+  .strip-chip {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #cbd6e2;
+    border-radius: 10px;
+    padding: 6px 11px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+  .strip-chip.is-active {
+    background: #0e3d56;
+    border-color: #0e3d56;
+    color: #fff;
+  }
+  .chip-top {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip-badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #e7f1f8;
+    color: var(--hos);
+    font-weight: 700;
+  }
+  .chip-badge.gsh {
+    background: #e8f5ee;
+    color: var(--gsh);
+  }
+  .strip-chip.is-active .chip-badge {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .chip-sub {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .strip-chip.is-active .chip-sub {
+    color: #ffefc2;
+  }
+  /* Backdrop & Bottom Sheet / Desktop Drawer */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.36);
+    z-index: 900;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.24);
+    max-height: 78dvh;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(105%);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: var(--safe-b);
+  }
+  .drawer.open {
+    transform: translateY(0);
+  }
+  .drawer-handle {
+    width: 42px;
+    height: 4px;
+    background: #cbd5e1;
+    border-radius: 999px;
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+  }
+  .drawer-head {
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .drawer-head-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .drawer-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .d-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: #eef3f8;
+    color: #334155;
+  }
+  .d-badge.hos { background: #e7f1f8; color: var(--hos); }
+  .d-badge.gsh { background: #e8f5ee; color: var(--gsh); }
+  .drawer-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: #0e3d56;
+  }
+  .drawer-title span {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  .close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .drawer-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .stat-strong { font-weight: 800; color: var(--accent); }
+  .drawer-ext {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 9px;
+  }
+  .ext-link {
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd6e2;
+    color: #0e3d56;
+    background: #f8fafc;
+  }
+  .ext-link.hse {
+    background: #fff5f7;
+    border-color: #e6b8c4;
+    color: #961e40;
+  }
+  .drawer-body {
+    overflow-y: auto;
+    padding: 12px 14px 20px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .estate-intro {
+    font-size: 13px;
+    color: #475569;
+    background: #f8fafc;
+    border-left: 3px solid #cbd5e1;
+    padding: 6px 10px;
+    margin: 0 0 12px;
+    border-radius: 0 6px 6px 0;
+  }
+  .listing-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .listing-card:active {
+    background: #f0f6fc;
+    border-color: var(--hos);
+  }
+  .lc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .lc-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .lc-unit-price {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-left: 4px;
+  }
+  .lc-area {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0e3d56;
+    white-space: nowrap;
+  }
+  .lc-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0b5394;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .lc-meta {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 6px;
+  }
+  .lc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .lc-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #eef2f6;
+    color: #3b4656;
+  }
+  .lc-tag.green {
+    background: #e8f5ee;
+    color: var(--gsh);
+    font-weight: 700;
+  }
+  .lc-tag.pin {
+    background: #fff3cd;
+    color: #856404;
+    font-weight: 700;
+  }
+  .lc-arrow {
+    font-size: 12px;
+    color: #0b5394;
+    font-weight: 700;
+    margin-top: 6px;
+    text-align: right;
+  }
+  @media (min-width: 860px) {
+    .drawer {
+      top: 12px;
+      bottom: 12px;
+      right: 12px;
+      left: auto;
+      width: 430px;
+      max-height: calc(100dvh - 24px);
+      border-radius: 16px;
+      transform: translateX(110%);
+    }
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-handle { display: none; }
+    .quick-strip {
+      justify-content: center;
+    }
+    .listing-card:hover {
+      border-color: var(--hos);
+      background: #f8fbff;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header class="top-bar">
+  <div class="top-title-wrap">
+    <div class="top-title">綠表居二放盤地圖（12 屋苑）</div>
+    <div class="top-sub">實用 &gt; 420 呎 · 未補地價 · 共 109 個近期放盤（點擊地標看連結）</div>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="top-btn top-btn-primary" id="btn-fit">全景</button>
+    <a class="top-btn" href="./hos_listings.html">表格版</a>
+  </div>
+</header>
+
+<div class="quick-strip" id="quick-strip"></div>
+
+<div class="sheet-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-handle"></div>
+  <div class="drawer-head" id="drawer-head"></div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const MAP_DATA = {"generated_at": "2026-12-08 20:03:27", "courts": [{"name": "青俊苑", "en_name": "Ching Chun Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "葵青", "sub_district": "青衣", "date_of_intake": "05/2017", "age_years": 9.6, "blocks": 2, "flats": 465, "saleable_sqft_min": 435, "saleable_sqft_max": 438, "discount_raw": "37 - 38", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1509012543851&dist=6", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1509012543851", "estate_intro": "青俊苑 位於新界 青衣 青康路2B號，發展商為房委會，於2017年5月開始落成，由2座樓宇組成，共有465個單位。設有2房間隔，實用面積為435至438平方呎，小學校網在66區，中學校區在葵青。", "estate_28hse_url": "https://www.28hse.com/estate/detail/青俊苑-25995", "lat": 22.3462806, "lon": 114.1089903, "listing_count": 10, "min_price_wan": 380.0, "max_price_wan": 460.0, "price_range_str": "380–460萬", "min_area": 436, "max_area": 438, "listings": [{"property_id": "4127241", "url": "https://www.28hse.com/buy/apartment/property-4127241", "title": "正南冬暖夏涼 最好住2房", "price_text": "售 $438 萬元", "price_wan": 438.0, "saleable_sqft": 438, "unit_price": 10000, "unit_info": "B座 低層 10室", "posted_time": "3 日前 刊登", "agency": "利嘉閣地產有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4119961", "url": "https://www.28hse.com/buy/apartment/property-4119961", "title": "[美聯Connie推介] 平个公屋，景觀開揚，企理裝", "price_text": "售 $380 萬元", "price_wan": 380.0, "saleable_sqft": 438, "unit_price": 8676, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "美聯物業代理有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4118958", "url": "https://www.28hse.com/buy/apartment/property-4118958", "title": "Jeff 至筍居屋靚裝，即住，2房大則可間3房", "price_text": "售 $405 萬元", "price_wan": 405.0, "saleable_sqft": 438, "unit_price": 9247, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "美聯物業", "labels": ["未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4118350", "url": "https://www.28hse.com/buy/apartment/property-4118350", "title": "美聯 Vincent 實盤推介 免補地價 只限綠表白居二 大則 一見即合", "price_text": "售 $460 萬元", "price_wan": 460.0, "saleable_sqft": 438, "unit_price": 10502, "unit_info": "A座 中層 2室", "posted_time": "", "agency": "美聯物業", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "望海景", "基本裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4118346", "url": "https://www.28hse.com/buy/apartment/property-4118346", "title": "美聯 Vincent 實盤推介 免補地價 只限綠表白居二 大則 一見即合", "price_text": "售 $460 萬元", "price_wan": 460.0, "saleable_sqft": 436, "unit_price": 10550, "unit_info": "A座 高層 1室", "posted_time": "", "agency": "美聯物業", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "望海景", "基本裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4111266", "url": "https://www.28hse.com/buy/apartment/property-4111266", "title": "美聯 Vincent 實盤推介 免補地價 只限綠表白居二 大則 一見即合", "price_text": "售 $380 萬元", "price_wan": 380.0, "saleable_sqft": 438, "unit_price": 8676, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "美聯物業", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "望海景", "基本裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4111194", "url": "https://www.28hse.com/buy/apartment/property-4111194", "title": "《超荀半新樓 兩房》 100釐印，相熟業主 睇樓要快", "price_text": "售 $380 萬元", "price_wan": 380.0, "saleable_sqft": 438, "unit_price": 8676, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "美聯物業", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4109852", "url": "https://www.28hse.com/buy/apartment/property-4109852", "title": "(致滙地產-致真實盤)雅裝東南三房", "price_text": "售 $445 萬元", "price_wan": 445.0, "saleable_sqft": 436, "unit_price": 10206, "unit_info": "B座 低層", "posted_time": "", "agency": "致滙地產", "labels": ["黃金", "未補地價", "3 房", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4109196", "url": "https://www.28hse.com/buy/apartment/property-4109196", "title": "380萬2房 開揚山景 筍盤要快", "price_text": "售 $380 萬元", "price_wan": 380.0, "saleable_sqft": 438, "unit_price": 8676, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "利嘉閣地產有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修", "望園景", "VR"], "is_green_form": true, "is_top": false}, {"property_id": "4108144", "url": "https://www.28hse.com/buy/apartment/property-4108144", "title": "白居二最愛•方便約睇•睇岩可傾•必走單位", "price_text": "售 $408 萬元", "price_wan": 408.0, "saleable_sqft": 438, "unit_price": 9315, "unit_info": "A座 中層 3室", "posted_time": "", "agency": "利嘉閣地產有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": true}]}, {"name": "彩禾苑", "en_name": "Choi Wo Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "沙田", "sub_district": "沙田", "date_of_intake": "06/2021", "age_years": 5.5, "blocks": 1, "flats": 806, "saleable_sqft_min": 394, "saleable_sqft_max": 614, "discount_raw": "42 - 42", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1624431035373&dist=7", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1624431035373", "estate_intro": "", "estate_28hse_url": "https://www.28hse.com/estate/detail/彩禾苑-28289", "lat": 22.39741, "lon": 114.1887747, "listing_count": 10, "min_price_wan": 420.0, "max_price_wan": 558.0, "price_range_str": "420–558萬", "min_area": 473, "max_area": 607, "listings": [{"property_id": "4129668", "url": "https://www.28hse.com/buy/apartment/property-4129668", "title": "●居二專家●最筍！向南高層 真正大兩房 廳大房大※６年居屋※９３０※沙田９１校網", "price_text": "售 $458 萬元", "price_wan": 458.0, "saleable_sqft": 503, "unit_price": 9105, "unit_info": "|", "posted_time": "2 日前 刊登", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "雅緻裝修", "望園景", "望開揚景", "望山景", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4035248", "url": "https://www.28hse.com/buy/apartment/property-4035248", "title": "高層開揚 罕有大兩房", "price_text": "售 $458 萬元", "price_wan": 458.0, "saleable_sqft": 503, "unit_price": 9105, "unit_info": "|", "posted_time": "2 日前 刊登", "agency": "盛世置業 大圍分行", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "望園景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4122359", "url": "https://www.28hse.com/buy/apartment/property-4122359", "title": "●居二專家●最筍！向南高層 真正大兩房 廳大房大※６年居屋※９３０※沙田９１校網", "price_text": "售 $458 萬元", "price_wan": 458.0, "saleable_sqft": 503, "unit_price": 9105, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "望山景", "望園景", "望開揚景", "雅緻裝修", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4121175", "url": "https://www.28hse.com/buy/apartment/property-4121175", "title": "【全屋靚裝修 實盤 無取巧】６年新樓齡 ２房 廳巨房大 #歡迎查詢", "price_text": "售 $468 萬元", "price_wan": 468.0, "saleable_sqft": 473, "unit_price": 9894, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "望山景", "望園景", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4121109", "url": "https://www.28hse.com/buy/apartment/property-4121109", "title": "綠/白居二精選,做足930,靚裝即住,歡迎約看", "price_text": "售 $470 萬元", "price_wan": 470.0, "saleable_sqft": 473, "unit_price": 9937, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4113733", "url": "https://www.28hse.com/buy/apartment/property-4113733", "title": "樓齡新，綠表居屋", "price_text": "售 $420 萬元", "price_wan": 420.0, "saleable_sqft": 473, "unit_price": 8879, "unit_info": "|", "posted_time": "", "agency": "利嘉閣地產有限公司", "labels": ["未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4105868", "url": "https://www.28hse.com/buy/apartment/property-4105868", "title": "●㊣品味靚裝 真２房 ６年新樓 做足９３０㊣● 火炭站＃全屋靚裝＃間隔實用", "price_text": "售 $465 萬元", "price_wan": 465.0, "saleable_sqft": 473, "unit_price": 9831, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "1 房 , 1 浴室", "居屋", "望園景", "望開揚景", "雅緻裝修", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4088076", "url": "https://www.28hse.com/buy/apartment/property-4088076", "title": "【綠表 白居二精選】三房兩廳 兩廁所 *５年新居屋 *【實盤】", "price_text": "售 $558 萬元", "price_wan": 558.0, "saleable_sqft": 607, "unit_price": 9193, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "3 房 , 2 浴室", "向西南", "居屋", "望山景", "望開揚景", "基本裝修", "連套房", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4064076", "url": "https://www.28hse.com/buy/apartment/property-4064076", "title": "【實盤無取巧】高層 ６年新樓齡 ２房大呎數 廳巨房大！向南＃歡迎查詢", "price_text": "售 $458 萬元", "price_wan": 458.0, "saleable_sqft": 503, "unit_price": 9105, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向南", "居屋", "望山景", "望園景", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4059706", "url": "https://www.28hse.com/buy/apartment/property-4059706", "title": "獨家靚裝,東南實盤", "price_text": "售 $500 萬元", "price_wan": 500.0, "saleable_sqft": 480, "unit_price": 10417, "unit_info": "|", "posted_time": "", "agency": "世紀21奇豐雲海", "labels": ["未補地價", "2 房 , 1 浴室", "向東南", "居屋", "望山景", "雅緻裝修", "獨家盤"], "is_green_form": true, "is_top": false}]}, {"name": "彩興苑", "en_name": "Choi Hing Court", "scheme": "HOS", "scheme_label": "居屋", "region": "市區", "district": "觀塘", "sub_district": "牛頭角", "date_of_intake": "04/2019", "age_years": 7.7, "blocks": 3, "flats": 1358, "saleable_sqft_min": 368, "saleable_sqft_max": 468, "discount_raw": "36 - 36", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1605080242076&dist=13", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1605080242076", "estate_intro": "彩興苑 位於九龍 九龍灣 彩盛里1號，發展商為房委會，於2019年3月開始落成，由3座樓宇組成，共有1,358個單位。設有開放式至2房間隔，實用面積為368至468平方呎；交通便利，步行至港鐵時間約9分鐘，小學校網在46區，中學校區在觀塘。", "estate_28hse_url": "https://www.28hse.com/estate/detail/彩興苑-26183", "lat": 22.3318206, "lon": 114.2137988, "listing_count": 10, "min_price_wan": 450.0, "max_price_wan": 550.0, "price_range_str": "450–550萬", "min_area": 436, "max_area": 443, "listings": [{"property_id": "3949906", "url": "https://www.28hse.com/buy/apartment/property-3949906", "title": "(業主肯減)有驚喜.尺價最平!", "price_text": "售 $450 萬元", "price_wan": 450.0, "saleable_sqft": 442, "unit_price": 10181, "unit_info": "B座 中層", "posted_time": "3 日前 刊登", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4127268", "url": "https://www.28hse.com/buy/apartment/property-4127268", "title": "極高層,罕有原積兩房,綠表,白居二,有証在手,靚裝修", "price_text": "售 $539 萬元", "price_wan": 539.0, "saleable_sqft": 436, "unit_price": 12362, "unit_info": "A座 高層 1室", "posted_time": "3 日前 刊登", "agency": "富盈地產代理公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": true}, {"property_id": "4117423", "url": "https://www.28hse.com/buy/apartment/property-4117423", "title": "【搵我幫到你】【罕有高層開揚】 白居二可買", "price_text": "售 $540 萬元", "price_wan": 540.0, "saleable_sqft": 443, "unit_price": 12190, "unit_info": "B座 高層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景"], "is_green_form": true, "is_top": true}, {"property_id": "4116038", "url": "https://www.28hse.com/buy/apartment/property-4116038", "title": "真 / 實盤100%", "price_text": "售 $450 萬元", "price_wan": 450.0, "saleable_sqft": 442, "unit_price": 10181, "unit_info": "B座 中層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4115387", "url": "https://www.28hse.com/buy/apartment/property-4115387", "title": "高層單邊大單位 東南 景觀開揚", "price_text": "售 $540 萬元", "price_wan": 540.0, "saleable_sqft": 443, "unit_price": 12190, "unit_info": "B座 高層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向東南", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4063171", "url": "https://www.28hse.com/buy/apartment/property-4063171", "title": "*有匙即約*業主FIRM賣.可再傾", "price_text": "售 $540 萬元", "price_wan": 540.0, "saleable_sqft": 443, "unit_price": 12190, "unit_info": "B座 高層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": true}, {"property_id": "4095138", "url": "https://www.28hse.com/buy/apartment/property-4095138", "title": "齊盤主區一次睇晒#大則＃可改3房#靚裝＃20樓以上#仲有價傾#930白居二綠表", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 443, "unit_price": 12415, "unit_info": "B座 高層", "posted_time": "", "agency": "富成置業顧問有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3986063", "url": "https://www.28hse.com/buy/apartment/property-3986063", "title": "*大兩房開揚景*有心換樓業主.FIRM賣", "price_text": "售 $540 萬元", "price_wan": 540.0, "saleable_sqft": 443, "unit_price": 12190, "unit_info": "B座 高層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3892848", "url": "https://www.28hse.com/buy/apartment/property-3892848", "title": "**有證隨約**歡迎約睇合作", "price_text": "售 $450 萬元", "price_wan": 450.0, "saleable_sqft": 442, "unit_price": 10181, "unit_info": "B座 中層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景"], "is_green_form": true, "is_top": false}, {"property_id": "4064312", "url": "https://www.28hse.com/buy/apartment/property-4064312", "title": "高層兩房~開揚景觀~綠表白居二包借9成", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 443, "unit_price": 12415, "unit_info": "B座 高層 2室", "posted_time": "", "agency": "中原地產", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修", "VR"], "is_green_form": true, "is_top": false}]}, {"name": "嘉順苑", "en_name": "Ka Shun Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "沙田", "sub_district": "沙田", "date_of_intake": "06/2018", "age_years": 8.5, "blocks": 1, "flats": 248, "saleable_sqft_min": 445, "saleable_sqft_max": 449, "discount_raw": "20 - 20", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1572505764235&dist=7", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1572505764235", "estate_intro": "嘉順苑位於顯田街11號，提供248個單位。", "estate_28hse_url": "https://www.28hse.com/estate/detail/嘉順苑-23370", "lat": 22.3611361, "lon": 114.1746464, "listing_count": 10, "min_price_wan": 468.0, "max_price_wan": 535.0, "price_range_str": "468–535萬", "min_area": 445, "max_area": 449, "listings": [{"property_id": "4129722", "url": "https://www.28hse.com/buy/apartment/property-4129722", "title": "靓装修，即买即住", "price_text": "售 $525 萬元", "price_wan": 525.0, "saleable_sqft": 449, "unit_price": 11693, "unit_info": "|", "posted_time": "2 日前 刊登", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4129670", "url": "https://www.28hse.com/buy/apartment/property-4129670", "title": "●屯馬線顯徑站８年居屋！罕有３房 高層開揚 靚裝●【綠表／白居二做足９３０按揭】", "price_text": "售 $528 萬元", "price_wan": 528.0, "saleable_sqft": 449, "unit_price": 11759, "unit_info": "|", "posted_time": "2 日前 刊登", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "近地鐵站", "近大型商場", "優質校網", "豪華裝修", "望開揚景"], "is_green_form": true, "is_top": false}, {"property_id": "4040762", "url": "https://www.28hse.com/buy/apartment/property-4040762", "title": "高層開揚 新裝即住 還價即成", "price_text": "", "price_wan": null, "saleable_sqft": 449, "unit_price": null, "unit_info": "|", "posted_time": "2 日前 刊登", "agency": "", "labels": ["價格面議", "未補地價", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4124030", "url": "https://www.28hse.com/buy/apartment/property-4124030", "title": "歡迎行家合作!用料上盛! 單位質數高保持乾淨! 即買即住!", "price_text": "售 $535 萬元", "price_wan": 535.0, "saleable_sqft": 449, "unit_price": 11915, "unit_info": "|", "posted_time": "", "agency": "殷盛地產代理", "labels": ["未補地價", "2 房 , 1 浴室", "向西南", "居屋", "望山景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4116519", "url": "https://www.28hse.com/buy/apartment/property-4116519", "title": "【居屋專家！】屯馬線顯徑站！全屋靚裝 即買即住＃可做３房！８年樓齡＃歡迎查詢", "price_text": "售 $475 萬元", "price_wan": 475.0, "saleable_sqft": 449, "unit_price": 10579, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "優質校網", "近地鐵站", "近大型商場", "雅緻裝修", "望開揚景"], "is_green_form": true, "is_top": false}, {"property_id": "4116008", "url": "https://www.28hse.com/buy/apartment/property-4116008", "title": "#白居二精選,歡迎約看", "price_text": "售 $475 萬元", "price_wan": 475.0, "saleable_sqft": 445, "unit_price": 10674, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望園景"], "is_green_form": true, "is_top": false}, {"property_id": "4115901", "url": "https://www.28hse.com/buy/apartment/property-4115901", "title": "白居二精選，可做90-95%按揭，鄰近顯徑站", "price_text": "售 $495 萬元", "price_wan": 495.0, "saleable_sqft": 446, "unit_price": 11099, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4104277", "url": "https://www.28hse.com/buy/apartment/property-4104277", "title": "【實盤 綠表 白居二專組】兩房 全屋靚裝 屯馬線顯徑站＃８年樓齡", "price_text": "售 $475 萬元 +", "price_wan": 475.0, "saleable_sqft": 449, "unit_price": 10579, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望山景", "望園景", "望開揚景", "望市景", "雅緻裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "4096111", "url": "https://www.28hse.com/buy/apartment/property-4096111", "title": "【居屋專家！】屯馬線顯徑站！全屋靚裝 即買即住＃可做３房！８年樓齡＃歡迎查詢", "price_text": "售 $468 萬元", "price_wan": 468.0, "saleable_sqft": 449, "unit_price": 10423, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望山景", "望園景", "望開揚景", "望市景", "雅緻裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "1827104", "url": "https://www.28hse.com/buy/apartment/property-1827104", "title": "近顯徑站，綠表5%首期30年供款，合綠/白表", "price_text": "售 $520 萬元", "price_wan": 520.0, "saleable_sqft": 449, "unit_price": 11581, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "居屋"], "is_green_form": true, "is_top": false}]}, {"name": "尚翠苑", "en_name": "Sheung Chui Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "荃灣", "sub_district": "荃灣", "date_of_intake": "06/2017", "age_years": 9.5, "blocks": 3, "flats": 962, "saleable_sqft_min": 438, "saleable_sqft_max": 511, "discount_raw": "", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1509013438313&dist=5", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1509013438313", "estate_intro": "居者有其屋單位計劃單位2014，為房協於年尾推出之新居屋發售計劃。\r\n計劃包括5個屋苑，地區包括荃灣、青衣、沙田及元朗區，共提供2,160伙，實用面積由34.5平方米至147.5平方米。\r\n有興趣人士可於於2014年12月30日至2015年1月12日遞交申請表至指定地點，於2015年3月以攪珠形式決定揀樓次序，成功申請人士預計可於2015年5月開始揀樓。", "estate_28hse_url": "https://www.28hse.com/estate/detail/尚翠苑-8552", "lat": 22.3672406, "lon": 114.1204774, "listing_count": 10, "min_price_wan": 478.0, "max_price_wan": 620.0, "price_range_str": "478–620萬", "min_area": 438, "max_area": 511, "listings": [{"property_id": "4131844", "url": "https://www.28hse.com/buy/apartment/property-4131844", "title": "獨家筍盤 東南 兩房 靚裝企理 還價即成 - 另歡迎業主放盤", "price_text": "售 $538 萬元", "price_wan": 538.0, "saleable_sqft": 439, "unit_price": 12255, "unit_info": "B座 低層", "posted_time": "6 小時前 刊登", "agency": "凱樂物業代理有限公司", "labels": ["未補地價", "向東南", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3718246", "url": "https://www.28hse.com/buy/apartment/property-3718246", "title": "*可睇可減*罕有大單位.可做3房2廁", "price_text": "售 $620 萬元", "price_wan": 620.0, "saleable_sqft": 511, "unit_price": 12133, "unit_info": "A座 低層", "posted_time": "3 日前 刊登", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 2 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4121609", "url": "https://www.28hse.com/buy/apartment/property-4121609", "title": "《中原最齊盤》●●478萬【有匙】【企理裝修】歡迎約睇", "price_text": "售 $490 萬元", "price_wan": 490.0, "saleable_sqft": 438, "unit_price": 11187, "unit_info": "C座 低層 1室", "posted_time": "", "agency": "中原地產", "labels": ["黃金", "未補地價", "3 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4103597", "url": "https://www.28hse.com/buy/apartment/property-4103597", "title": "(致滙地產-致真實盤)高層兩房.有票試底", "price_text": "售 $530 萬元", "price_wan": 530.0, "saleable_sqft": 438, "unit_price": 12100, "unit_info": "B座 高層", "posted_time": "", "agency": "致滙地產", "labels": ["未補地價", "2 房", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4102816", "url": "https://www.28hse.com/buy/apartment/property-4102816", "title": "(致滙地產-致真實盤)罕有放盤.可改三房", "price_text": "售 $618 萬元", "price_wan": 618.0, "saleable_sqft": 511, "unit_price": 12094, "unit_info": "A座 低層", "posted_time": "", "agency": "致滙地產", "labels": ["未補地價", "2 房", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4101817", "url": "https://www.28hse.com/buy/apartment/property-4101817", "title": "綠表/居二必睇 東南 高層 兩房 開揚靚景 有裝 - 尚翠尚文 全部盤源帶你睇", "price_text": "售 $580 萬元", "price_wan": 580.0, "saleable_sqft": 438, "unit_price": 13242, "unit_info": "C座 高層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["未補地價", "向東南", "居屋", "望山景", "望開揚景", "望市景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4097328", "url": "https://www.28hse.com/buy/apartment/property-4097328", "title": "▛出線筍盤𝟐房▟✚開𝟒𝟗𝟎萬✚有匙企理裝修✚有VR有影片✚有票可再傾價✚", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 438, "unit_price": 10913, "unit_info": "C座 低層 1室", "posted_time": "", "agency": "中原地產代理限公司", "labels": ["黃金", "未補地價", "3 房 , 1 浴室", "居屋", "優質校網", "近地鐵站", "近大型商場", "望園景", "望開揚景", "望樓景", "望市景", "VR"], "is_green_form": true, "is_top": false}, {"property_id": "4095490", "url": "https://www.28hse.com/buy/apartment/property-4095490", "title": "《中原最齊盤》●●478萬【有匙】【企理裝修】歡迎約睇", "price_text": "售 $490 萬元", "price_wan": 490.0, "saleable_sqft": 438, "unit_price": 11187, "unit_info": "C座 低層 1室", "posted_time": "", "agency": "中原地產", "labels": ["未補地價", "3 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4092606", "url": "https://www.28hse.com/buy/apartment/property-4092606", "title": "【𝟐房】試$𝟒𝟕𝟖萬∎市場最平∎幫你盡傾∎居屋專家", "price_text": "售 $490 萬元", "price_wan": 490.0, "saleable_sqft": 438, "unit_price": 11187, "unit_info": "C座 低層 1室", "posted_time": "", "agency": "中原地產代理限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4092601", "url": "https://www.28hse.com/buy/apartment/property-4092601", "title": "【𝟐房】$𝟓𝟑𝟖萬∎有裝即住∎幫你盡傾∎居屋專家", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 438, "unit_price": 12557, "unit_info": "B座 高層 12室", "posted_time": "", "agency": "中原地產代理限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向東北", "居屋", "望開揚景", "雅緻裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}]}, {"name": "美盈苑", "en_name": "Mei Ying Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "沙田", "sub_district": "沙田", "date_of_intake": "05/2017", "age_years": 9.6, "blocks": 1, "flats": 216, "saleable_sqft_min": 445, "saleable_sqft_max": 451, "discount_raw": "37 - 38", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1509011366415&dist=7", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1509011366415", "estate_intro": "美盈苑位於美滿里2號，提供216個單位。", "estate_28hse_url": "https://www.28hse.com/estate/detail/美盈苑-23276", "lat": 22.3765809, "lon": 114.1719405, "listing_count": 10, "min_price_wan": 478.0, "max_price_wan": 530.0, "price_range_str": "478–530萬", "min_area": 445, "max_area": 451, "listings": [{"property_id": "3098543", "url": "https://www.28hse.com/buy/apartment/property-3098543", "title": "*做足95%按揭*有裝兩房*即買即住*", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 445, "unit_price": 10742, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4121683", "url": "https://www.28hse.com/buy/apartment/property-4121683", "title": "【居２專家】２房靚裝 即買即住●大圍９年居屋 鄰近市中心＃綠表／白居二９３０按揭", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 451, "unit_price": 10599, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "優質校網", "近大型商場", "近地鐵站", "望園景", "望開揚景", "望市景", "豪華裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4121584", "url": "https://www.28hse.com/buy/apartment/property-4121584", "title": "【居２專家！】９樓新樓＃按揭 免入息！【全屋靚裝 即買即住！】歡迎查詢！", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 445, "unit_price": 10742, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "望園景", "望開揚景", "望市景", "豪華裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4121047", "url": "https://www.28hse.com/buy/apartment/property-4121047", "title": "2房間隔實用 歡迎約睇", "price_text": "售 $480 萬元", "price_wan": 480.0, "saleable_sqft": 451, "unit_price": 10643, "unit_info": "|", "posted_time": "", "agency": "盛世置業 大圍分行", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望園景"], "is_green_form": true, "is_top": true}, {"property_id": "4120683", "url": "https://www.28hse.com/buy/apartment/property-4120683", "title": "移民急走 全屋靚裝修，保養良好 約kim睇樓", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 445, "unit_price": 10742, "unit_info": "|", "posted_time": "", "agency": "金獅地產", "labels": ["未補地價", "2 房 , 1 浴室", "向西", "居屋", "望開揚景"], "is_green_form": true, "is_top": true}, {"property_id": "4120552", "url": "https://www.28hse.com/buy/apartment/property-4120552", "title": "【居二精選】移民急讓,靚裝修", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 451, "unit_price": 10599, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4120515", "url": "https://www.28hse.com/buy/apartment/property-4120515", "title": "移民筍盤 必走! 全屋靚裝修 靚傢俬電器，改咗3房，但極易還原兩房，有票就傾", "price_text": "售 $490 萬元", "price_wan": 490.0, "saleable_sqft": 445, "unit_price": 11011, "unit_info": "|", "posted_time": "", "agency": "中原地產代理有限公司", "labels": ["黃金", "未補地價", "2 房", "居屋", "VR"], "is_green_form": true, "is_top": false}, {"property_id": "2728902", "url": "https://www.28hse.com/buy/apartment/property-2728902", "title": "精選筍盤 合綠表 95 30/白居二 9 30", "price_text": "售 $478 萬元", "price_wan": 478.0, "saleable_sqft": 445, "unit_price": 10742, "unit_info": "|", "posted_time": "", "agency": "盛世置業 大圍分行", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4116521", "url": "https://www.28hse.com/buy/apartment/property-4116521", "title": "● 罕有單邊 對流窗 已做３房！高層開揚 靚裝即住！●９年樓＃近大圍市旺中帶靜】", "price_text": "售 $530 萬元", "price_wan": 530.0, "saleable_sqft": 445, "unit_price": 11910, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "近地鐵站", "優質校網", "近大型商場", "雅緻裝修", "望山景", "望園景", "望開揚景"], "is_green_form": true, "is_top": false}, {"property_id": "4115665", "url": "https://www.28hse.com/buy/apartment/property-4115665", "title": "【居二專家】實盤可約睇●大圍９年居屋 高層向南＃綠表／白居二９３０●＃兩房有裝修", "price_text": "售 $497 萬元", "price_wan": 497.0, "saleable_sqft": 451, "unit_price": 11020, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向東南", "居屋", "望山景", "望園景", "望開揚景", "望市景", "雅緻裝修", "近地鐵站"], "is_green_form": true, "is_top": false}]}, {"name": "美柏苑", "en_name": "Mei Pak Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "沙田", "sub_district": "沙田", "date_of_intake": "05/2017", "age_years": 9.6, "blocks": 1, "flats": 288, "saleable_sqft_min": 371, "saleable_sqft_max": 447, "discount_raw": "37 - 38", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1509012112827&dist=7", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1509012112827", "estate_intro": "美柏苑位於碧田街2號，提供288個單位。", "estate_28hse_url": "https://www.28hse.com/estate/detail/美柏苑-23172", "lat": 22.3784243, "lon": 114.173398, "listing_count": 7, "min_price_wan": 480.0, "max_price_wan": 540.0, "price_range_str": "480–540萬", "min_area": 442, "max_area": 447, "listings": [{"property_id": "3977745", "url": "https://www.28hse.com/buy/apartment/property-3977745", "title": "獨家~綠/居二 開揚 東南 一盤難求~", "price_text": "售 $480 萬元", "price_wan": 480.0, "saleable_sqft": 442, "unit_price": 10860, "unit_info": "|", "posted_time": "3 日前 刊登", "agency": "名城地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "2893170", "url": "https://www.28hse.com/buy/apartment/property-2893170", "title": "綠表/居二**做足930, 向南開揚, 鄰近大圍站", "price_text": "售 $480 萬元", "price_wan": 480.0, "saleable_sqft": 442, "unit_price": 10860, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "居屋", "望開揚景", "基本裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4070125", "url": "https://www.28hse.com/buy/apartment/property-4070125", "title": "【居２專家！】●３房 全屋靚裝 即買即住！高層開揚＃●＃綠表／白居二９３０按揭", "price_text": "售 $508 萬元", "price_wan": 508.0, "saleable_sqft": 446, "unit_price": 11390, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "望山景", "望園景", "望開揚景", "望市景", "豪華裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "4069945", "url": "https://www.28hse.com/buy/apartment/property-4069945", "title": "極高層 有景", "price_text": "售 $540 萬元", "price_wan": 540.0, "saleable_sqft": 446, "unit_price": 12108, "unit_info": "|", "posted_time": "", "agency": "中原地產代理限公司", "labels": ["未補地價", "3 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4069286", "url": "https://www.28hse.com/buy/apartment/property-4069286", "title": "【居２至愛！】罕有東南 高層開揚！兩房兩廳 間隔實用＃大圍９年居屋！綠表／白居二", "price_text": "售 $498 萬元", "price_wan": 498.0, "saleable_sqft": 447, "unit_price": 11141, "unit_info": "|", "posted_time": "", "agency": "萬方地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向東南", "居屋", "望山景", "望開揚景", "望市景", "雅緻裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "3460050", "url": "https://www.28hse.com/buy/apartment/property-3460050", "title": "居二筍盤放售，高層靚景，交通方便，最高可95%按揭", "price_text": "售 $498 萬元", "price_wan": 498.0, "saleable_sqft": 447, "unit_price": 11141, "unit_info": "|", "posted_time": "", "agency": "中聯物業代理有限公司", "labels": ["未補地價", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3854884", "url": "https://www.28hse.com/buy/apartment/property-3854884", "title": "居二/綠表首選, 樓齡新, 東南有裝修", "price_text": "售 $480 萬元", "price_wan": 480.0, "saleable_sqft": 447, "unit_price": 10738, "unit_info": "|", "posted_time": "", "agency": "名城地產代理有限公司", "labels": ["未補地價", "2 房", "向東南", "居屋", "望山景", "雅緻裝修"], "is_green_form": true, "is_top": false}]}, {"name": "尚文苑", "en_name": "Sheung Man Court", "scheme": "HOS", "scheme_label": "居屋", "region": "擴展市區", "district": "葵青", "sub_district": "葵涌", "date_of_intake": "07/2020", "age_years": 6.4, "blocks": 1, "flats": 494, "saleable_sqft_min": 286, "saleable_sqft_max": 459, "discount_raw": "42 - 43", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1602483620701&dist=6", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1602483620701", "estate_intro": "尚文苑 位於新界 葵涌 德士古道69號，於2020年6月開始落成，由1座樓宇組成，共有494個單位。交通便利，步行至港鐵時間約7分鐘，小學校網在65區，中學校區在葵青。", "estate_28hse_url": "https://www.28hse.com/estate/detail/尚文苑-26188", "lat": 22.3677641, "lon": 114.1224008, "listing_count": 3, "min_price_wan": 498.0, "max_price_wan": 500.0, "price_range_str": "498–500萬", "min_area": 459, "max_area": 459, "listings": [{"property_id": "4089868", "url": "https://www.28hse.com/buy/apartment/property-4089868", "title": "【張小姐 568 10611】【實盤】【歡迎查詢】", "price_text": "售 $498 萬元", "price_wan": 498.0, "saleable_sqft": 459, "unit_price": 10850, "unit_info": "|", "posted_time": "", "agency": "美聯物業代理有限公司", "labels": ["未補地價", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4053563", "url": "https://www.28hse.com/buy/apartment/property-4053563", "title": "荃灣最新的居屋", "price_text": "售 $500 萬元", "price_wan": 500.0, "saleable_sqft": 459, "unit_price": 10893, "unit_info": "|", "posted_time": "", "agency": "美聯物業", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4053257", "url": "https://www.28hse.com/buy/apartment/property-4053257", "title": "【VR/圖則】2房,可改3房,半新居屋,近悅來酒店,大窩口站", "price_text": "售 $500 萬元", "price_wan": 500.0, "saleable_sqft": 459, "unit_price": 10893, "unit_info": "|", "posted_time": "", "agency": "小村置業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望園景", "雅緻裝修", "近大型商場", "VR"], "is_green_form": true, "is_top": false}]}, {"name": "凱樂苑", "en_name": "Hoi Lok Court", "scheme": "HOS", "scheme_label": "居屋", "region": "市區", "district": "深水埗", "sub_district": "深水埗", "date_of_intake": "03/2019", "age_years": 7.8, "blocks": 5, "flats": 2522, "saleable_sqft_min": 383, "saleable_sqft_max": 631, "discount_raw": "49 - 49", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1565664639140&dist=10", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1565664639140", "estate_intro": "凱樂苑 位於九龍 南昌站 荔盈街3號，於2018年11月開始落成，由5座樓宇組成，共有2,522個單位。設有開放式房間隔，實用面積為383至631平方呎；交通便利，步行至港鐵時間約5分鐘，小學校網在40區，中學校區在深水埗。", "estate_28hse_url": "https://www.28hse.com/estate/detail/凱樂苑-26187", "lat": 22.3276485, "lon": 114.1496307, "listing_count": 10, "min_price_wan": 528.0, "max_price_wan": 830.0, "price_range_str": "528–830萬", "min_area": 452, "max_area": 631, "listings": [{"property_id": "4132072", "url": "https://www.28hse.com/buy/apartment/property-4132072", "title": "(致滙地產-致真實盤)唔洗抽，鐵路精選", "price_text": "售 $590 萬元", "price_wan": 590.0, "saleable_sqft": 478, "unit_price": 12343, "unit_info": "B座 (凱莎閣) 低層", "posted_time": "4 小時前 刊登", "agency": "致滙地產", "labels": ["黃金", "未補地價", "2 房", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3936171", "url": "https://www.28hse.com/buy/apartment/property-3936171", "title": "*有心業主放盤*西南高層可約睇", "price_text": "售 $600 萬元", "price_wan": 600.0, "saleable_sqft": 477, "unit_price": 12579, "unit_info": "A座 (凱碧閣) 高層", "posted_time": "1 日前 刊登", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4124053", "url": "https://www.28hse.com/buy/apartment/property-4124053", "title": "海景兩房⧭時尚品味靚裝⧭ 多盤源一次睇、即買即住、價錢可議、歡迎查詢！", "price_text": "售 $670 萬元", "price_wan": 670.0, "saleable_sqft": 477, "unit_price": 14046, "unit_info": "A座 (凱碧閣) 低層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4122262", "url": "https://www.28hse.com/buy/apartment/property-4122262", "title": "*實盤* 誠實出售 大膽還價 多間可安排約睇", "price_text": "售 $528 萬元", "price_wan": 528.0, "saleable_sqft": 452, "unit_price": 11681, "unit_info": "C座 (凱葶閣) 低層 6室", "posted_time": "", "agency": "宇晴地產", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3772645", "url": "https://www.28hse.com/buy/apartment/property-3772645", "title": "屋苑大單位.3房-4房都得.有票再幫盡你", "price_text": "售 $830 萬元", "price_wan": 830.0, "saleable_sqft": 631, "unit_price": 13154, "unit_info": "D座 (凱旭閣) 中層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 2 浴室", "居屋", "雅緻裝修", "望開揚景", "望樓景"], "is_green_form": true, "is_top": false}, {"property_id": "4115595", "url": "https://www.28hse.com/buy/apartment/property-4115595", "title": "非最低層 市場最筍 可做3房 快者得", "price_text": "售 $588 萬元", "price_wan": 588.0, "saleable_sqft": 478, "unit_price": 12301, "unit_info": "B座 (凱莎閣) 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4112414", "url": "https://www.28hse.com/buy/apartment/property-4112414", "title": "【2019年來電即睇】【實景全海】【可試628萬有票儘傾】【5分鐘南昌站】", "price_text": "售 $660 萬元", "price_wan": 660.0, "saleable_sqft": 477, "unit_price": 13836, "unit_info": "A座 (凱碧閣) 高層", "posted_time": "", "agency": "中原地產-長沙灣映築分行", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "望海景", "雅緻裝修", "近大型商場", "近地鐵站", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4066511", "url": "https://www.28hse.com/buy/apartment/property-4066511", "title": "✩✩南昌站 居屋皇 減價急售！！快者得 ✩✩", "price_text": "售 $560 萬元", "price_wan": 560.0, "saleable_sqft": 473, "unit_price": 11839, "unit_info": "A座 (凱碧閣) 低層", "posted_time": "", "agency": "千億地產公司", "labels": ["未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4109552", "url": "https://www.28hse.com/buy/apartment/property-4109552", "title": "綠表/ 白居二之選，一次介紹多間，近南昌站 !!!! 歡迎查詢", "price_text": "售 $640 萬元", "price_wan": 640.0, "saleable_sqft": 480, "unit_price": 13333, "unit_info": "E座 (凱曈閣) 高層", "posted_time": "", "agency": "宇晴地產", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4109506", "url": "https://www.28hse.com/buy/apartment/property-4109506", "title": "綠表/ 白居二之選，一次介紹多間，近南昌站 !!!! 歡迎查詢", "price_text": "售 $645 萬元", "price_wan": 645.0, "saleable_sqft": 477, "unit_price": 13522, "unit_info": "A座 (凱碧閣) 低層 18室", "posted_time": "", "agency": "宇晴地產", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "豪華裝修"], "is_green_form": true, "is_top": false}]}, {"name": "景泰苑", "en_name": "King Tai Court", "scheme": "GSH", "scheme_label": "綠置居", "region": "市區", "district": "黃大仙", "sub_district": "黃大仙", "date_of_intake": "06/2017", "age_years": 9.5, "blocks": 1, "flats": 857, "saleable_sqft_min": 192, "saleable_sqft_max": 494, "discount_raw": "40 - 40", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1509013164426&dist=12", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1509013164426", "estate_intro": "景泰苑位於景福街118號，提供857個單位。", "estate_28hse_url": "https://www.28hse.com/estate/detail/景泰苑-23121", "lat": 22.3350964, "lon": 114.2006037, "listing_count": 10, "min_price_wan": 550.0, "max_price_wan": 585.0, "price_range_str": "550–585萬", "min_area": 493, "max_area": 494, "listings": [{"property_id": "3827814", "url": "https://www.28hse.com/buy/apartment/property-3827814", "title": "*三房平平平*實盤可睇.綠表居二即住.", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 494, "unit_price": 11134, "unit_info": "|", "posted_time": "3 日前 刊登", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "雅緻裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "4104261", "url": "https://www.28hse.com/buy/apartment/property-4104261", "title": "【白居二筍盤】市場獨家放盤！有匙即睇8９３４４５３３４李生", "price_text": "售 $585 萬元", "price_wan": 585.0, "saleable_sqft": 493, "unit_price": 11866, "unit_info": "|", "posted_time": "", "agency": "富誠地產", "labels": ["未補地價", "2 房 , 1 浴室", "向東北", "居屋", "望開揚景"], "is_green_form": true, "is_top": false}, {"property_id": "4100674", "url": "https://www.28hse.com/buy/apartment/property-4100674", "title": "【白居二必睇】獨家市場罕有放盤！有匙９３４４５３３４李生", "price_text": "售 $585 萬元", "price_wan": 585.0, "saleable_sqft": 493, "unit_price": 11866, "unit_info": "|", "posted_time": "", "agency": "富誠牛池灣分行", "labels": ["未補地價", "2 房 , 1 浴室", "向北", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3790648", "url": "https://www.28hse.com/buy/apartment/property-3790648", "title": "**業主可傾**東南綠表有證.居二都岩", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 494, "unit_price": 11134, "unit_info": "|", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4095485", "url": "https://www.28hse.com/buy/apartment/property-4095485", "title": "大單位 大單邊 綠表白居二罕有放盤", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 494, "unit_price": 11134, "unit_info": "|", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4046534", "url": "https://www.28hse.com/buy/apartment/property-4046534", "title": "近地鐵 一定有得減【高層開揚 靚裝修９５７２８０８０】", "price_text": "售 $585 萬元", "price_wan": 585.0, "saleable_sqft": 493, "unit_price": 11866, "unit_info": "|", "posted_time": "", "agency": "富誠鑽石山分行", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望園景", "望開揚景", "望樓景", "望市景", "豪華裝修", "近地鐵站", "近大型商場"], "is_green_form": true, "is_top": false}, {"property_id": "3910500", "url": "https://www.28hse.com/buy/apartment/property-3910500", "title": "真/ 實盤100%", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 494, "unit_price": 11134, "unit_info": "|", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3849914", "url": "https://www.28hse.com/buy/apartment/property-3849914", "title": "(凱樂智選)罕有大積，可大議價，盡力幫你傾", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 494, "unit_price": 11134, "unit_info": "|", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": true}, {"property_id": "4069977", "url": "https://www.28hse.com/buy/apartment/property-4069977", "title": "最大三房靚則９５７２８０８０【綠表/白居二!!!有匙即睇 】", "price_text": "售 $585 萬元", "price_wan": 585.0, "saleable_sqft": 493, "unit_price": 11866, "unit_info": "|", "posted_time": "", "agency": "富誠鑽石山分行", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網", "獨家盤"], "is_green_form": true, "is_top": false}, {"property_id": "3956584", "url": "https://www.28hse.com/buy/apartment/property-3956584", "title": "獨家最大2房【綠表•白居二９５７２８０８０】", "price_text": "售 $585 萬元", "price_wan": 585.0, "saleable_sqft": 493, "unit_price": 11866, "unit_info": "|", "posted_time": "", "agency": "富誠鑽石山分行", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "望樓景", "望市景", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}]}, {"name": "麗翠苑", "en_name": "Lai Tsui Court", "scheme": "GSH", "scheme_label": "綠置居", "region": "市區", "district": "深水埗", "sub_district": "長沙灣", "date_of_intake": "08/2019", "age_years": 7.3, "blocks": 4, "flats": 2545, "saleable_sqft_min": 184, "saleable_sqft_max": 452, "discount_raw": "54 - 57", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1574935434162&dist=10", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1574935434162", "estate_intro": "麗翠苑 位於九龍 長沙灣 荔枝角道608號，發展商為房委會，於2019年8月開始落成，由4座樓宇組成，共有2,545個單位。實用面積為184至382平方呎；交通便利，步行至港鐵時間約3分鐘，小學校網在40區，中學校區在深水埗。", "estate_28hse_url": "https://www.28hse.com/estate/detail/麗翠苑-26232", "lat": 22.3337384, "lon": 114.154938, "listing_count": 9, "min_price_wan": 550.0, "max_price_wan": 598.0, "price_range_str": "550–598萬", "min_area": 450, "max_area": 452, "listings": [{"property_id": "4073671", "url": "https://www.28hse.com/buy/apartment/property-4073671", "title": "真 / 實盤100%", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 452, "unit_price": 12168, "unit_info": "3座 中層", "posted_time": "1 日前 刊登", "agency": "凱樂物業有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3988468", "url": "https://www.28hse.com/buy/apartment/property-3988468", "title": "(凱樂智選)睇岩再盡試!全城力推，麗翠苑最荀單位", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 452, "unit_price": 12168, "unit_info": "3座 中層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "望園景"], "is_green_form": true, "is_top": false}, {"property_id": "4119133", "url": "https://www.28hse.com/buy/apartment/property-4119133", "title": "綠表買家～ 510 收票～ 快筍！ 全場最平～", "price_text": "售 $560 萬元", "price_wan": 560.0, "saleable_sqft": 452, "unit_price": 12389, "unit_info": "3座 中層 6室", "posted_time": "", "agency": "利嘉閣地產有限公司", "labels": ["黃金", "未補地價", "2 房", "向西南", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4103983", "url": "https://www.28hse.com/buy/apartment/property-4103983", "title": "12月7日更新, 2房綠表, 可約多間比較, 5分鐘到長沙灣站.", "price_text": "售 $560 萬元", "price_wan": 560.0, "saleable_sqft": 450, "unit_price": 12444, "unit_info": "1座 中層 16室", "posted_time": "", "agency": "進富地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4098431", "url": "https://www.28hse.com/buy/apartment/property-4098431", "title": "價錢可再談，歡迎約睇！", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 452, "unit_price": 12168, "unit_info": "3座 中層 6室", "posted_time": "", "agency": "中原地產-營盤街分行", "labels": ["黃金", "未補地價", "向西南", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4097062", "url": "https://www.28hse.com/buy/apartment/property-4097062", "title": "⧭實盤推介_兩房精選⧭光猛開揚、多盤源一次睇！大家庭首選、免壓測！", "price_text": "售 $560 萬元", "price_wan": 560.0, "saleable_sqft": 452, "unit_price": 12389, "unit_info": "3座 中層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["黃金", "未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4008006", "url": "https://www.28hse.com/buy/apartment/property-4008006", "title": "綠表之選 誠意推介", "price_text": "售 $598 萬元", "price_wan": 598.0, "saleable_sqft": 452, "unit_price": 13230, "unit_info": "3座 中層", "posted_time": "", "agency": "港威置業（青山道）", "labels": ["未補地價", "2 房", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "4009880", "url": "https://www.28hse.com/buy/apartment/property-4009880", "title": "**開揚有景觀**可約睇.有票可減", "price_text": "售 $550 萬元", "price_wan": 550.0, "saleable_sqft": 452, "unit_price": 12168, "unit_info": "3座 中層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["黃金", "未補地價", "2 房 , 1 浴室", "居屋", "望開揚景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4092827", "url": "https://www.28hse.com/buy/apartment/property-4092827", "title": "綠表必睇 西南單位 兩房 有裝修 - 專做麗翠苑 多個單位可以約睇", "price_text": "售 $560 萬元", "price_wan": 560.0, "saleable_sqft": 452, "unit_price": 12389, "unit_info": "3座 中層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["黃金", "未補地價", "向西南", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}]}, {"name": "冠德苑", "en_name": "Kwun Tak Court", "scheme": "HOS", "scheme_label": "居屋", "region": "市區", "district": "九龍城", "sub_district": "何文田", "date_of_intake": "01/2020", "age_years": 6.9, "blocks": 3, "flats": 603, "saleable_sqft_min": 445, "saleable_sqft_max": 568, "discount_raw": "43 - 44", "detail_url": "https://www.housingauthority.gov.hk/tc/global-elements/estate-locator/detail.html?propId=2&id=1583304100788&dist=11", "floorplan_url": "https://www.housingauthority.gov.hk/tc/hostps_floorplan.html?language=tc&id=1583304100788", "estate_intro": "冠德苑 位於九龍 何文田 常樂街5號，於2019年9月開始落成，由3座樓宇組成，共有603個單位。設有2至3房間隔，實用面積為445至568平方呎；交通便利，步行至港鐵時間約9分鐘，小學校網在34區，中學校區在九龍城。", "estate_28hse_url": "https://www.28hse.com/estate/detail/冠德苑-26185", "lat": 22.3149478, "lon": 114.183639, "listing_count": 10, "min_price_wan": 628.0, "max_price_wan": 898.0, "price_range_str": "628–898萬", "min_area": 443, "max_area": 568, "listings": [{"property_id": "4128445", "url": "https://www.28hse.com/buy/apartment/property-4128445", "title": "【中原居屋專家】城市海景 環境幽靜 近地鐵 近商場 仲係校網區 有證可約睇", "price_text": "售 $635 萬元", "price_wan": 635.0, "saleable_sqft": 443, "unit_price": 14334, "unit_info": "B座 中層", "posted_time": "3 日前 刊登", "agency": "中原地產代理有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向東北", "居屋", "雅緻裝修", "優質校網", "近地鐵站", "近大型商場", "望海景"], "is_green_form": true, "is_top": true}, {"property_id": "4117998", "url": "https://www.28hse.com/buy/apartment/property-4117998", "title": "正南 高層 靚裝 無敵景 罕有 優質居屋 獨家 - 冠德冠熹冠暉全部帶你睇", "price_text": "售 $898 萬元", "price_wan": 898.0, "saleable_sqft": 563, "unit_price": 15950, "unit_info": "A座 高層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["未補地價", "向南", "居屋", "望開揚景", "望市景", "望海景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4114342", "url": "https://www.28hse.com/buy/apartment/property-4114342", "title": "靚裝即住**屋苑大單位最平**", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4113460", "url": "https://www.28hse.com/buy/apartment/property-4113460", "title": "*(至荀盤三房靚裝)*大家庭之選、盡全力傾！多盤源一次睇！價錢可議！歡迎查詢！", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業代理有限公司", "labels": ["未補地價", "居屋"], "is_green_form": true, "is_top": false}, {"property_id": "3812268", "url": "https://www.28hse.com/buy/apartment/property-3812268", "title": "#超平低層#全屋苑最平三房.", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "3 房 , 1 浴室", "居屋", "望園景", "豪華裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3765339", "url": "https://www.28hse.com/buy/apartment/property-3765339", "title": "【搵我幫到你】最平大單位 實盤約睇 有裝即住", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "向西北", "居屋", "望園景", "雅緻裝修", "近地鐵站", "近大型商場", "優質校網"], "is_green_form": true, "is_top": false}, {"property_id": "4028833", "url": "https://www.28hse.com/buy/apartment/property-4028833", "title": "*相熟業主*全屋苑最平*大單位*齊盤約睇", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 2 浴室", "居屋", "望園景", "望樓景", "望市景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3773519", "url": "https://www.28hse.com/buy/apartment/property-3773519", "title": "**屋苑大單位最平**有票再議", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 1 浴室", "居屋", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "3804793", "url": "https://www.28hse.com/buy/apartment/property-3804793", "title": "全屋苑最平大單位約睇.可改3房", "price_text": "售 $628 萬元", "price_wan": 628.0, "saleable_sqft": 568, "unit_price": 11056, "unit_info": "A座 低層", "posted_time": "", "agency": "凱樂物業有限公司", "labels": ["未補地價", "2 房 , 2 浴室", "居屋", "望園景", "望樓景", "望市景", "雅緻裝修"], "is_green_form": true, "is_top": false}, {"property_id": "4059280", "url": "https://www.28hse.com/buy/apartment/property-4059280", "title": "靚裝修·三房兩廁加工人房·歡迎約看", "price_text": "售 $670 萬元", "price_wan": 670.0, "saleable_sqft": 563, "unit_price": 11901, "unit_info": "C座 低層", "posted_time": "", "agency": "滙俊物業有限公司", "labels": ["已售", "未補地價", "3 房 , 2 浴室", "居屋", "雅緻裝修", "望市景"], "is_green_form": true, "is_top": false}]}]};
+
+(function() {
+  const map = L.map('map', {
+    center: [22.345, 114.175],
+    zoom: 12,
+    zoomControl: true
+  });
+
+  // Hong Kong LandsD Geodata Basemap + Traditional Chinese Labels
+  const hkBase = L.tileLayer(
+    'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/wgs84/{z}/{x}/{y}.png',
+    { maxZoom: 19, attribution: '© 香港地政總署 LandsD' }
+  );
+  const hkLabel = L.tileLayer(
+    'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/wgs84/{z}/{x}/{y}.png',
+    { maxZoom: 19, pane: 'overlayPane' }
+  );
+  const hkGroup = L.layerGroup([hkBase, hkLabel]).addTo(map);
+
+  const osmLayer = L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { maxZoom: 19, attribution: '© OpenStreetMap' }
+  );
+
+  L.control.layers(
+    { '香港地政圖 (中文)': hkGroup, 'OpenStreetMap': osmLayer },
+    null,
+    { position: 'topright' }
+  ).addTo(map);
+
+  const stripEl = document.getElementById('quick-strip');
+  const backdropEl = document.getElementById('backdrop');
+  const drawerEl = document.getElementById('drawer');
+  const drawerHeadEl = document.getElementById('drawer-head');
+  const drawerBodyEl = document.getElementById('drawer-body');
+
+  const markers = new Map();
+  const chips = new Map();
+  const boundsPoints = [];
+  let activeName = null;
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function buildMarkerHtml(c, isActive) {
+    const gshCls = c.scheme === 'GSH' ? ' is-gsh' : '';
+    const actCls = isActive ? ' is-active' : '';
+    return (
+      '<div class="court-pin' + gshCls + actCls + '">' +
+        '<div class="pin-name"><span class="pin-dot"></span>' + escHtml(c.name) + '</div>' +
+        '<div class="pin-price">' + escHtml(c.price_range_str) + ' · ' + c.listing_count + '盤</div>' +
+      '</div>'
+    );
+  }
+
+  function makeIcon(c, isActive) {
+    return L.divIcon({
+      className: 'court-marker-wrap',
+      html: buildMarkerHtml(c, isActive),
+      iconSize: null,
+      iconAnchor: [0, 0]
+    });
+  }
+
+  function openCourt(name) {
+    const c = MAP_DATA.courts.find(x => x.name === name);
+    if (!c) return;
+
+    if (activeName && markers.has(activeName)) {
+      const prevC = MAP_DATA.courts.find(x => x.name === activeName);
+      markers.get(activeName).setIcon(makeIcon(prevC, false));
+      markers.get(activeName).setZIndexOffset(0);
+      if (chips.has(activeName)) chips.get(activeName).classList.remove('is-active');
+    }
+
+    activeName = name;
+    const mk = markers.get(name);
+    if (mk) {
+      mk.setIcon(makeIcon(c, true));
+      mk.setZIndexOffset(1000);
+    }
+    if (chips.has(name)) {
+      const chip = chips.get(name);
+      chip.classList.add('is-active');
+      chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    // Pan so marker sits visibly in upper portion on mobile
+    const targetZoom = Math.max(map.getZoom(), 14);
+    const pt = map.project([c.lat, c.lon], targetZoom);
+    const isMobile = window.innerWidth < 860;
+    const offsetPt = isMobile ? L.point(pt.x, pt.y + 120) : L.point(pt.x + 140, pt.y);
+    map.setView(map.unproject(offsetPt, targetZoom), targetZoom, { animate: true });
+
+    const schemeCls = c.scheme === 'GSH' ? 'gsh' : 'hos';
+    const areaTxt = c.min_area ? (c.min_area + '–' + c.max_area + ' 呎') : (c.saleable_sqft_min + '–' + c.saleable_sqft_max + ' 呎');
+
+    drawerHeadEl.innerHTML =
+      '<div class="drawer-head-top">' +
+        '<div>' +
+          '<div class="drawer-badges">' +
+            '<span class="d-badge ' + schemeCls + '">' + escHtml(c.scheme_label) + '</span>' +
+            '<span class="d-badge">' + escHtml(c.region + ' · ' + c.district + '（' + c.sub_district + '）') + '</span>' +
+            '<span class="d-badge">入伙 ' + escHtml(c.date_of_intake) + '（約' + c.age_years + '年）</span>' +
+          '</div>' +
+          '<h2 class="drawer-title">' + escHtml(c.name) + '<span>' + escHtml(c.en_name) + '</span></h2>' +
+        '</div>' +
+        '<button type="button" class="close-btn" id="drawer-close" aria-label="關閉">✕</button>' +
+      '</div>' +
+      '<div class="drawer-stats">' +
+        '<div>叫價：<span class="stat-strong">' + escHtml(c.price_range_str) + '</span></div>' +
+        '<div>放盤面積：<strong>' + escHtml(areaTxt) + '</strong></div>' +
+        '<div>收錄：<strong>' + c.listing_count + ' 個放盤</strong></div>' +
+      '</div>' +
+      '<div class="drawer-ext">' +
+        (c.estate_28hse_url ? '<a class="ext-link hse" href="' + escHtml(c.estate_28hse_url) + '" target="_blank" rel="noopener noreferrer">28Hse 屋苑專頁 ↗</a>' : '') +
+        (c.floorplan_url ? '<a class="ext-link" href="' + escHtml(c.floorplan_url) + '" target="_blank" rel="noopener noreferrer">房委會圖則 ↗</a>' : '') +
+        (c.detail_url ? '<a class="ext-link" href="' + escHtml(c.detail_url) + '" target="_blank" rel="noopener noreferrer">房委會資料 ↗</a>' : '') +
+      '</div>';
+
+    let bodyHtml = '';
+    if (c.estate_intro) {
+      bodyHtml += '<p class="estate-intro">' + escHtml(c.estate_intro) + '</p>';
+    }
+    c.listings.forEach((item, idx) => {
+      const priceDisp = item.price_text || (item.price_wan ? ('售 $' + item.price_wan + ' 萬') : '—');
+      const unitP = item.unit_price ? ('@' + Number(item.unit_price).toLocaleString() + '/呎') : '';
+      const areaDisp = item.saleable_sqft ? (item.saleable_sqft + ' 呎') : '—';
+      const tagsHtml = (item.is_top ? '<span class="lc-tag pin">置頂</span>' : '') +
+        (item.labels || [])
+          .filter(lb => lb !== '居屋')
+          .map(lb => '<span class="lc-tag' + (lb === '未補地價' ? ' green' : '') + '">' + escHtml(lb) + '</span>')
+          .join('');
+
+      bodyHtml +=
+        '<a class="listing-card" href="' + escHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<div class="lc-top">' +
+            '<div><span class="lc-price">' + escHtml(priceDisp) + '</span><span class="lc-unit-price">' + escHtml(unitP) + '</span></div>' +
+            '<div class="lc-area">' + escHtml(areaDisp) + '</div>' +
+          '</div>' +
+          '<div class="lc-title">' + (idx + 1) + '. ' + escHtml(item.title) + '</div>' +
+          '<div class="lc-meta">' +
+            (item.unit_info ? '<span>' + escHtml(item.unit_info) + '</span>' : '') +
+            (item.agency ? '<span>' + escHtml(item.agency) + '</span>' : '') +
+            (item.posted_time ? '<span>' + escHtml(item.posted_time) + '</span>' : '') +
+          '</div>' +
+          '<div class="lc-tags">' + tagsHtml + '</div>' +
+          '<div class="lc-arrow">點擊跳轉 28Hse 查看詳情 →</div>' +
+        '</a>';
+    });
+
+    drawerBodyEl.innerHTML = bodyHtml;
+    drawerBodyEl.scrollTop = 0;
+    document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+    backdropEl.classList.add('open');
+    drawerEl.classList.add('open');
+    drawerEl.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeDrawer() {
+    backdropEl.classList.remove('open');
+    drawerEl.classList.remove('open');
+    drawerEl.setAttribute('aria-hidden', 'true');
+  }
+
+  MAP_DATA.courts.forEach(c => {
+    boundsPoints.push([c.lat, c.lon]);
+    const mk = L.marker([c.lat, c.lon], { icon: makeIcon(c, false) }).addTo(map);
+    mk.on('click', () => openCourt(c.name));
+    markers.set(c.name, mk);
+
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'strip-chip';
+    chip.innerHTML =
+      '<div class="chip-top">' + escHtml(c.name) +
+        '<span class="chip-badge ' + (c.scheme === 'GSH' ? 'gsh' : '') + '">' + c.listing_count + '盤</span>' +
+      '</div>' +
+      '<div class="chip-sub">' + escHtml(c.price_range_str) + '</div>';
+    chip.addEventListener('click', () => openCourt(c.name));
+    stripEl.appendChild(chip);
+    chips.set(c.name, chip);
+  });
+
+  function fitAll() {
+    if (boundsPoints.length) {
+      map.fitBounds(boundsPoints, { padding: [70, 50], maxZoom: 13 });
+    }
+  }
+  fitAll();
+
+  document.getElementById('btn-fit').addEventListener('click', () => {
+    closeDrawer();
+    fitAll();
+  });
+  backdropEl.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+})();
+</script>
+</body>
+</html>

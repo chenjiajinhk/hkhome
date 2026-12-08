@@ -1,0 +1,165 @@
+{
+  "last-revision-date": "06-08-2026",
+  "district": [
+    {
+      "tcDistName": "東區",
+      "rgnKey": "1",
+      "scRgnName": "香港",
+      "scDistName": "东区",
+      "enRgnName": "Hong Kong",
+      "enDistName": "Eastern",
+      "tcRgnName": "香港",
+      "distkey": "17"
+    },
+    {
+      "tcDistName": "離島",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "离岛",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Islands",
+      "tcRgnName": "新界及離島",
+      "distkey": "9"
+    },
+    {
+      "tcDistName": "九龍城",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "九龙城",
+      "enRgnName": "Kowloon",
+      "enDistName": "Kowloon City",
+      "tcRgnName": "九龍",
+      "distkey": "11"
+    },
+    {
+      "tcDistName": "葵青",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "葵青",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Kwai Tsing",
+      "tcRgnName": "新界及離島",
+      "distkey": "6"
+    },
+    {
+      "tcDistName": "觀塘",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "观塘",
+      "enRgnName": "Kowloon",
+      "enDistName": "Kwun Tong",
+      "tcRgnName": "九龍",
+      "distkey": "13"
+    },
+    {
+      "tcDistName": "北區",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "北区",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "North",
+      "tcRgnName": "新界及離島",
+      "distkey": "1"
+    },
+    {
+      "tcDistName": "西貢",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "西贡",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Sai Kung",
+      "tcRgnName": "新界及離島",
+      "distkey": "8"
+    },
+    {
+      "tcDistName": "沙田",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "沙田",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Sha Tin",
+      "tcRgnName": "新界及離島",
+      "distkey": "7"
+    },
+    {
+      "tcDistName": "深水埗",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "深水埗",
+      "enRgnName": "Kowloon",
+      "enDistName": "Sham Shui Po",
+      "tcRgnName": "九龍",
+      "distkey": "10"
+    },
+    {
+      "tcDistName": "南區",
+      "rgnKey": "1",
+      "scRgnName": "香港",
+      "scDistName": "南区",
+      "enRgnName": "Hong Kong",
+      "enDistName": "Southern",
+      "tcRgnName": "香港",
+      "distkey": "18"
+    },
+    {
+      "tcDistName": "大埔",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "大埔",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Tai Po",
+      "tcRgnName": "新界及離島",
+      "distkey": "2"
+    },
+    {
+      "tcDistName": "荃灣",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "荃湾",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Tsuen Wan",
+      "tcRgnName": "新界及離島",
+      "distkey": "5"
+    },
+    {
+      "tcDistName": "屯門",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "屯门",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Tuen Mun",
+      "tcRgnName": "新界及離島",
+      "distkey": "4"
+    },
+    {
+      "tcDistName": "黃大仙",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "黄大仙",
+      "enRgnName": "Kowloon",
+      "enDistName": "Wong Tai Sin",
+      "tcRgnName": "九龍",
+      "distkey": "12"
+    },
+    {
+      "tcDistName": "油尖旺",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "油尖旺",
+      "enRgnName": "Kowloon",
+      "enDistName": "Yau Tsim Mong",
+      "tcRgnName": "九龍",
+      "distkey": "14"
+    },
+    {
+      "tcDistName": "元朗",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "元朗",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Yuen Long",
+      "tcRgnName": "新界及離島",
+      "distkey": "3"
+    }
+  ]
+}

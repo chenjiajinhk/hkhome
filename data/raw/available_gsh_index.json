@@ -1,0 +1,75 @@
+{
+  "last-revision-date": "24-09-2026",
+  "district": [
+    {
+      "tcDistName": "東區",
+      "rgnKey": "1",
+      "scRgnName": "香港",
+      "scDistName": "东区",
+      "enRgnName": "Hong Kong",
+      "enDistName": "Eastern",
+      "tcRgnName": "香港",
+      "distkey": "17"
+    },
+    {
+      "tcDistName": "葵青",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "葵青",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Kwai Tsing",
+      "tcRgnName": "新界及離島",
+      "distkey": "6"
+    },
+    {
+      "tcDistName": "觀塘",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "观塘",
+      "enRgnName": "Kowloon",
+      "enDistName": "Kwun Tong",
+      "tcRgnName": "九龍",
+      "distkey": "13"
+    },
+    {
+      "tcDistName": "北區",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "北区",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "North",
+      "tcRgnName": "新界及離島",
+      "distkey": "1"
+    },
+    {
+      "tcDistName": "沙田",
+      "rgnKey": "4",
+      "scRgnName": "新界及离岛",
+      "scDistName": "沙田",
+      "enRgnName": "New Territories and Islands",
+      "enDistName": "Sha Tin",
+      "tcRgnName": "新界及離島",
+      "distkey": "7"
+    },
+    {
+      "tcDistName": "深水埗",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "深水埗",
+      "enRgnName": "Kowloon",
+      "enDistName": "Sham Shui Po",
+      "tcRgnName": "九龍",
+      "distkey": "10"
+    },
+    {
+      "tcDistName": "黃大仙",
+      "rgnKey": "2",
+      "scRgnName": "九龙",
+      "scDistName": "黄大仙",
+      "enRgnName": "Kowloon",
+      "enDistName": "Wong Tai Sin",
+      "tcRgnName": "九龍",
+      "distkey": "12"
+    }
+  ]
+}
